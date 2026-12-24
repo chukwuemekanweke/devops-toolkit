@@ -12,7 +12,7 @@ name="vps-deploy-systemd-$$"
 cleanup() { docker rm -f "${name}" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 
-tar -C "${repository_root}" --exclude=node_modules --exclude=.git -cf - . \
+tar -C "${repository_root}" --exclude=node_modules --exclude=.git --exclude=.venv --exclude='__pycache__' --exclude='.*_cache' -cf - . \
   | docker build -q -t "${image}" -f tests/integration/vps-deploy-systemd.Dockerfile - >/dev/null
 docker run -d --privileged --cgroupns=host -v /sys/fs/cgroup:/sys/fs/cgroup:rw \
   --tmpfs /run --tmpfs /run/lock --name "${name}" "${image}" >/dev/null

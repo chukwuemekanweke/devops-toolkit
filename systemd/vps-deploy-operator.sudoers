@@ -3,4 +3,4 @@
 # deploy account gains no shell, Docker group membership or arbitrary command
 # execution: only the constrained helper, with fixed arguments, as root.
 Defaults:vps-deploy env_reset, !setenv, secure_path="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
-vps-deploy ALL=(root) NOPASSWD: /usr/bin/node /opt/vps-deploy/scripts/vps-deploy-host.mjs deploy --stack STACK
+vps-deploy ALL=(root) NOPASSWD: /usr/bin/python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py deploy --stack STACK

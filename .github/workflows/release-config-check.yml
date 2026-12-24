@@ -76,15 +76,16 @@ jobs:
           path: .devops-toolkit-source
           persist-credentials: false
 
-      - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          node-version: 22
+          python-version: "3.12"
 
       # The Compose pre-parse uses the toolkit's locked YAML parser, as on the host.
       - name: Install toolkit runtime dependencies
         working-directory: .devops-toolkit-source
-        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+        run: |
+          python -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary :all: -r requirements/runtime.txt
 
       - name: Validate release configuration
         env:
@@ -106,4 +107,4 @@ jobs:
           SERVER_URL: ${{ github.server_url }}
           TOOLKIT_REPOSITORY: ${{ steps.toolkit.outputs.repository }}
           TOOLKIT_SHA: ${{ steps.toolkit.outputs.sha }}
-        run: node .devops-toolkit-source/scripts/release-config-check.mjs
+        run: python -I .devops-toolkit-source/scripts/release_config_check.py

@@ -26,7 +26,8 @@ exception covering encryption keys, snapshots, backups and secure deletion.
 ## Supported hosts and pinned dependencies
 
 - Ubuntu 24.04 (systemd 255) and Debian 12 (systemd 252).
-- Node.js 22 and Docker Engine with Compose v2.
+- The distribution's Python 3.11 or later at `/usr/bin/python3`, and Docker Engine with Compose v2. The runtime-secrets helper
+  uses only the Python standard library.
 - Doppler CLI **3.77.0** at `/usr/local/bin/doppler`, installed from a signed release asset. Verify the
   signature and platform digest from Doppler's `checksums.txt`; do not use a floating version.
 
@@ -91,7 +92,7 @@ directory and never changes `current`.
 
 ## CLI contract
 
-`/opt/runtime-secrets/scripts/runtime-secrets.mjs` emits one non-secret JSON result:
+`/opt/runtime-secrets/scripts/runtime_secrets_cli.py` emits one non-secret JSON result:
 
 ```text
 runtime-secrets render   --instance /etc/runtime-secrets/instances/<id>.json
@@ -191,7 +192,7 @@ the old token.
 ```bash
 sudo systemctl start runtime-secrets-render@exb-prd-api.service
 # status verifies the service directory belongs to the caller, so run it as the render identity
-sudo runuser -u rsec-exb-prd-api -- /usr/bin/node /opt/runtime-secrets/scripts/runtime-secrets.mjs status \
+sudo runuser -u rsec-exb-prd-api -- /usr/bin/python3 -I /opt/runtime-secrets/scripts/runtime_secrets_cli.py status \
   --instance /etc/runtime-secrets/instances/exb-prd-api.json
 sudo systemctl start runtime-secrets-activate@exb-prd-api.service
 sudo systemctl start runtime-secrets-discard@exb-prd-api.service
@@ -214,7 +215,7 @@ sudo systemctl enable 'run-runtime\x2dsecrets.mount'
 sudo systemctl enable vps-deploy-stack@example-backend-production.service   # after installing its boot drop-in
 ```
 
-The Node.js units run with `--jitless` so `MemoryDenyWriteExecute=yes` can stay enabled. The render unit
+The helper units run `python3 -I` (isolated mode), which ignores `PYTHON*` variables and user site packages. The render unit
 re-allows `@chown` after denying `@privileged`, because generation files are chowned to the service group.
 
 The mount is enabled so it exists before `systemd-tmpfiles-setup.service` recreates the root-owned parent
@@ -252,12 +253,12 @@ Never remove a generation merely because a pointer no longer names it.
 ## Validation
 
 ```bash
-npm run test:runtime-secrets:linux
-npm run validate:systemd
-sudo bash ./tests/integration/runtime-secrets-linux.sh
+python -m pytest tests/test_runtime_secrets.py
+bash ./scripts/validate-runtime-secrets-systemd.sh
+sudo env PYTHON="$PWD/.venv/bin/python" bash ./tests/integration/runtime-secrets-linux.sh
 ```
 
-The privileged harness fails when Docker is unavailable. It checks real modes, static systemd validity,
+The privileged harness runs the runtime-secret tests as root and fails when any of them is skipped or Docker is unavailable. It checks real modes, static systemd validity,
 absence of values/token markers from `docker inspect`, and recreation semantics. Live Doppler authorization,
 multi-identity systemd execution and reboot require a disposable VPS/VM and synthetic non-production token;
 simulated scope-denial tests are not evidence of provider-side authorization.

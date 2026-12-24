@@ -46,7 +46,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Reusable `.NET 10` CI with restore, IDE0005 formatting validation, Release build reuse, deterministic multi-project unit and Testcontainers integration testing, combined coverage, explicit verification outputs, and optional paired NuGet authentication.
 - Tested .NET CI helper validation for repository-contained paths/globs, failure aggregation, Docker-unavailable skip detection, coverage expectations, and artifact/output behavior.
 - Repository governance through CODEOWNERS, weekly GitHub Actions Dependabot updates, and a focused pull-request review checklist.
-- TypeScript toolkit validation with strict type checking and Vitest coverage for Actions syntax, YAML/JSON structure, schema-positive and schema-negative fixtures, reference topologies, workflow contract drift, and security invariants.
+- Python toolkit validation with strict type checking and pytest coverage for Actions syntax, YAML/JSON structure, schema-positive and schema-negative fixtures, reference topologies, workflow contract drift, and security invariants.
 - SHA-pinned `devops-actions/actionlint` integration backed by a digest-pinned actionlint container.
 - Contributor and release guidance covering local validation, consumer smoke-test growth, compatibility review, immutable tags, and explicitly approved major-alias promotion.
 - Initial reusable CI/CD architecture and repository responsibility boundaries.
@@ -60,22 +60,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - `docker-publish.yml` no longer loses its image matrix to GitHub Actions job-output masking.
   - Before this fix, the `prepare` job read `github-packages-username`/`github-packages-token` to check credential presence. When the package username also appeared in public metadata (repository owner, Docker Hub namespace, image names), GitHub skipped the `matrix`, `source-repository`, and `build-reference` outputs as possibly secret. No image jobs were scheduled and no manifest was produced.
-  - `prepare` and `aggregate` now reference no secrets. Each `build_publish` matrix job checks credential presence with the new internal `docker-publish.mjs check-credentials` command, before Docker Hub login, immutable-tag inspection, and push.
+  - `prepare` and `aggregate` now reference no secrets. Each `build_publish` matrix job checks credential presence with the new internal `docker_publish.py check-credentials` command, before Docker Hub login, immutable-tag inspection, and push.
   - The credential rules and error messages are unchanged. So are the workflow inputs, secrets, outputs, matrix shape, BuildKit secret IDs, artifact names, and manifest schema.
   - Missing package credentials now fail the affected component jobs rather than `prepare`. A public component configured alongside an authenticated one can therefore be pushed before the run fails, and no release manifest is produced.
 - `vps-deploy.yml` outputs can no longer be lost to job-output masking (#12).
   - Before this fix, the `deploy` job exported all nine outputs and also referenced the SSH and registry secrets. GitHub skipped any output that contained one of those values, so callers received empty strings after the host had already been updated. For example, an `ssh-user` of `deploy` emptied `deployment-record-artifact` (`vps-deployment-record-…`), and a registry username equal to the repository owner could empty owner-derived deployment IDs.
-  - `deploy` now exports no job outputs. A new secret-free `report` job (`needs: deploy`, `if: always()`, no environment) downloads the sanitized record and exports the outputs, using the internal `vps-deploy.mjs record-artifact` and `report` commands.
+  - `deploy` now exports no job outputs. A new secret-free `report` job (`needs: deploy`, `if: always()`, no environment) downloads the sanitized record and exports the outputs, using the internal `vps_deploy_runner.py record-artifact` and `report` commands.
   - Output names, vocabularies, and meanings are unchanged, as are the inputs, secrets, permissions, artifact name, record schema, host interface, and job pass/fail rule.
   - When the deploy job ends before uploading its record, outputs now report `deployment-status: failed` and `unknown` for the outcome fields instead of empty strings. Callers that default empty values to `unknown`, as both examples do, see no difference.
 - On Windows, the host-state module used by the `vps-deploy` engine tests failed every second deployment at commit with `EPERM`: Windows refuses to rename over the read-only (`0444`) `active-manifest.json`. On Windows only, it now clears the read-only attribute and retries once. Linux, the only supported host, is unchanged.
 - The runtime-secrets ancestor-ownership test failed when the suite ran as root (for example in a container), because the fixture's ancestors were then root-owned. As root, the test now gives an ancestor to an unprivileged uid, so the rejection is still exercised.
 - DEVOPS-007 units failed on every real systemd host. This was found by the new systemd harness:
-  - `runtime-secrets-{render,activate,discard,restore}@` ran Node.js under `MemoryDenyWriteExecute=yes`, which aborts V8's JIT. They now run `node --jitless` and keep the hardening.
+  - `runtime-secrets-{render,activate,discard,restore}@` ran Node.js under `MemoryDenyWriteExecute=yes`, which aborts V8's JIT. The Python helper that replaces it runs under the same hardening.
   - `runtime-secrets-render@`'s `SystemCallFilter=~@privileged` also denied `@chown`, which killed the helper with SIGSYS while it set generation file ownership. `@chown` is now explicitly re-allowed.
 
 ### Changed
 
+- All toolkit code is now Python 3.11+ instead of JavaScript and TypeScript: the workflow helpers, the `vps-deploy` and runtime-secrets host helpers, the repository validator, and the tests.
+  - Workflow filenames, inputs, outputs, secrets, permissions, schemas, artifacts, exit codes, and outcome vocabularies are unchanged. Workflow callers need no change.
+  - **Hosts must be migrated.** The helpers need `/usr/bin/python3` 3.11 or later with PyYAML instead of Node.js 22, their paths under `/opt` changed, and every `vps-deploy` sudoers line must be replaced. Install both host helpers from the same checkout. Follow [Moving hosts from the Node.js helpers to Python](docs/migration-guide.md#moving-hosts-from-the-nodejs-helpers-to-python). No release has been tagged yet, so this is not a new major version.
+  - `release-config-check.yml` installs its one dependency (PyYAML) from a hash-locked requirements file. The other workflow helpers and the runtime-secrets helper need only the standard library.
+  - Validation is stricter in a few cases that were previously accepted or misread; the migration guide lists them. The most important: YAML merge keys can no longer hide `env_file`, `include`, or `extends.file` from the Compose pre-check.
+  - The repository validator also rejects `pull_request_target` written as a string or list trigger, and unknown keywords in the checked-in JSON Schemas.
 - DEVOPS-010 hardens `vps-deploy` migration and health gates. Each previously risked an incorrect success or the loss of an in-flight migration.
   - A migration now succeeds only when its container exists, has stopped, and recorded exit code `0`. A zero CLI status without a terminated container, or a still-running (even healthy) migrator, fails.
   - A migrator still running from an interrupted deployment now blocks the deployment instead of being force-removed.

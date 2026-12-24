@@ -16,8 +16,8 @@ trap cleanup EXIT
 # local registry, so the real engine pulls by digest without Docker Hub access.
 docker run -d --privileged --name "${name}" "${dind_image}" \
   dockerd --registry-mirror http://127.0.0.1:5000 --insecure-registry 127.0.0.1:5000 >/dev/null
-tar -C "${repository_root}" --exclude=node_modules --exclude=.git -cf - . \
+tar -C "${repository_root}" --exclude=node_modules --exclude=.git --exclude=.venv --exclude='__pycache__' --exclude='.*_cache' -cf - . \
   | docker exec -i "${name}" sh -c 'mkdir -p /work && tar -xf - -C /work'
 # Normalize line endings when launched from a Windows working tree (no-op for Linux checkouts).
-docker exec "${name}" sh -c "find /work -type f ! -path '*/node_modules/*' -exec sed -i 's/\r\$//' {} +"
+docker exec "${name}" sh -c "find /work -type f -exec sed -i 's/\r\$//' {} +"
 docker exec "${name}" sh /work/tests/integration/vps-deploy-linux.sh

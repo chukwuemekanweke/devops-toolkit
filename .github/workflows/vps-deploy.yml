@@ -204,7 +204,7 @@ jobs:
           ROLLBACK_ON_HEALTH_FAILURE: ${{ inputs.rollback-on-health-failure }}
           TOOLKIT_REPOSITORY: ${{ steps.toolkit.outputs.repository }}
           TOOLKIT_SHA: ${{ steps.toolkit.outputs.sha }}
-        run: node .devops-toolkit-source/scripts/vps-deploy.mjs inputs
+        run: python3 -I .devops-toolkit-source/scripts/vps_deploy_runner.py inputs
 
       - name: Download release manifest artifact
         if: ${{ steps.inputs.outputs.manifest-artifact != '' }}
@@ -233,7 +233,7 @@ jobs:
           ROLLBACK_ON_HEALTH_FAILURE: ${{ inputs.rollback-on-health-failure }}
           TOOLKIT_REPOSITORY: ${{ steps.toolkit.outputs.repository }}
           TOOLKIT_SHA: ${{ steps.toolkit.outputs.sha }}
-        run: node .devops-toolkit-source/scripts/vps-deploy.mjs prepare
+        run: python3 -I .devops-toolkit-source/scripts/vps_deploy_runner.py prepare
 
       - name: Deploy through the constrained host interface
         id: remote
@@ -244,7 +244,7 @@ jobs:
           SSH_KNOWN_HOSTS: ${{ secrets.ssh-known-hosts }}
           REGISTRY_USERNAME: ${{ secrets.registry-username }}
           REGISTRY_TOKEN: ${{ secrets.registry-token }}
-        run: node .devops-toolkit-source/scripts/vps-deploy.mjs remote
+        run: python3 -I .devops-toolkit-source/scripts/vps_deploy_runner.py remote
 
       - name: Write sanitized deployment record
         id: record
@@ -252,7 +252,7 @@ jobs:
         env:
           TOOLKIT_REPOSITORY: ${{ steps.toolkit.outputs.repository }}
           TOOLKIT_SHA: ${{ steps.toolkit.outputs.sha }}
-        run: node .devops-toolkit-source/scripts/vps-deploy.mjs record
+        run: python3 -I .devops-toolkit-source/scripts/vps_deploy_runner.py record
 
       - name: Upload deployment record
         if: ${{ always() && steps.record.outputs.record-artifact != '' }}
@@ -326,7 +326,7 @@ jobs:
 
       - name: Name the deployment record artifact
         id: artifact
-        run: node .devops-toolkit-source/scripts/vps-deploy.mjs record-artifact
+        run: python3 -I .devops-toolkit-source/scripts/vps_deploy_runner.py record-artifact
 
       # A pattern (not a name) matches zero artifacts without failing, so a deploy
       # job that ended before uploading its record reports `unknown` below.
@@ -341,4 +341,4 @@ jobs:
         id: report
         env:
           VPS_DEPLOY_RECORD_DIRECTORY: ${{ runner.temp }}/vps-deploy-report
-        run: node .devops-toolkit-source/scripts/vps-deploy.mjs report
+        run: python3 -I .devops-toolkit-source/scripts/vps_deploy_runner.py report

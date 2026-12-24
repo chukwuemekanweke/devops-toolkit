@@ -1,0 +1,3 @@
+# Runtime dependency of vps_deploy_host.py and release_config_check.py.
+# runtime_secrets_cli.py and the CI helpers use the standard library only.
+PyYAML>=6.0.1,<7

@@ -28,7 +28,7 @@ Docker access is root-equivalent, so the deploy identity is **not** placed in th
 
 1. The SSH account `vps-deploy` authenticates with one key per application. Each `authorized_keys` line uses `restrict` and a forced command that binds the key to exactly one stack:
    `restrict,command="/opt/vps-deploy/bin/vps-deploy-ssh example-backend-production" ssh-ed25519 AAAA… deploy-example-backend`
-2. The forced command accepts only the fixed operation `deploy` (no client-supplied text reaches a shell) and runs `sudo -n /usr/bin/node /opt/vps-deploy/scripts/vps-deploy-host.mjs deploy --stack <bound-stack>`.
+2. The forced command accepts only the fixed operation `deploy` (no client-supplied text reaches a shell) and runs `sudo -n /usr/bin/python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py deploy --stack <bound-stack>`.
 3. sudoers permits exactly that command line per stack ([`systemd/vps-deploy-operator.sudoers`](../systemd/vps-deploy-operator.sudoers)); nothing else runs as root.
 4. The root helper reads one bounded JSON request from stdin, re-validates everything, and requires it to agree with the root-owned **host stack registry** for the bound stack. A request can never widen what the registry authorizes.
 5. Before any container changes, the helper rejects Compose constructs that escape the stack boundary (see [Compose policy](#compose-ownership-and-policy)).
@@ -37,7 +37,7 @@ A key from the frontend repository therefore cannot deploy the backend stack, ca
 
 ## Initial VPS preparation
 
-Prerequisites (server provisioning, not CI/CD): Ubuntu 24.04 or Debian 12, Docker Engine with the Compose v2 plugin, Node.js 22 at `/usr/bin/node`, `sudo`, OpenSSH, firewall rules, backups excluding `/run/runtime-secrets`, and—for stacks with runtime secrets—the DEVOPS-007 helper and units installed and provisioned per [vps-bootstrap.md](doppler/vps-bootstrap.md).
+Prerequisites (server provisioning, not CI/CD): Ubuntu 24.04 or Debian 12, Docker Engine with the Compose v2 plugin, Python 3.11 or later at `/usr/bin/python3` with PyYAML (`sudo apt-get install python3 python3-yaml`), `sudo`, OpenSSH, firewall rules, backups excluding `/run/runtime-secrets`, and—for stacks with runtime secrets—the DEVOPS-007 helper and units installed and provisioned per [vps-bootstrap.md](doppler/vps-bootstrap.md).
 
 ### Install the helper
 
@@ -47,7 +47,7 @@ From a reviewed immutable toolkit checkout:
 sudo bash ./scripts/install-vps-deploy.sh "$PWD"
 ```
 
-This installs `/opt/vps-deploy` (helper, its runtime dependencies, the forced-command wrapper), creates `/etc/vps-deploy/stacks`, and installs `vps-deploy-stack@.service`.
+This installs `/opt/vps-deploy` (helper and forced-command wrapper), creates `/etc/vps-deploy/stacks`, and installs `vps-deploy-stack@.service`. A host that still runs the earlier Node.js helpers needs the [host migration](migration-guide.md#moving-hosts-from-the-nodejs-helpers-to-python).
 
 ### Create the deploy account (once per host)
 
@@ -98,7 +98,7 @@ Record the host key fingerprint out of band (for example from the provider conso
 
    ```bash
    sudo install -d /etc/systemd/system/vps-deploy-stack@example-backend-production.service.d
-   sudo node /opt/vps-deploy/scripts/vps-deploy-host.mjs boot-dropin --stack example-backend-production \
+   sudo python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py boot-dropin --stack example-backend-production \
      | sudo tee /etc/systemd/system/vps-deploy-stack@example-backend-production.service.d/runtime-secrets.conf
    sudo systemctl daemon-reload
    sudo systemctl enable 'run-runtime\x2dsecrets.mount' vps-deploy-stack@example-backend-production.service

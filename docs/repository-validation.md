@@ -5,16 +5,16 @@
 `.github/workflows/validate.yml` runs for pull requests targeting `main`, pushes to `main`, and manual dispatches with only `contents: read`. It performs four independent checks:
 
 1. `actionlint` validates GitHub Actions syntax and expressions through a reviewed wrapper pinned to a full commit SHA. The wrapper executes a digest-pinned actionlint container.
-2. Vitest unit tests validate positive and negative fixtures against the image-configuration and deployment-manifest schemas. They also assert that the reference backend still has four images and the frontend has three; exercise OCI configuration normalization, path and credential safety, matrix data, digest evidence, scan gating, and manifest aggregation; exercise .NET CI input/path validation, deterministic discovery, multi-project failure propagation, Docker-skip detection, coverage expectations, artifact staging, and result outputs; and cover Next.js CI input, filter, package-manager, build-config, artifact, and result behavior.
-3. Repository validation parses YAML with duplicate-key rejection, validates both example image configurations, and enforces security rules such as full-SHA Action pins, no `pull_request_target`, no `secrets: inherit`, and no direct `${{ inputs.* }}` interpolation in `run` scripts.
+2. pytest unit tests validate positive and negative fixtures against the image-configuration and deployment-manifest schemas. They also assert that the reference backend still has four images and the frontend has three; exercise OCI configuration normalization, path and credential safety, matrix data, digest evidence, scan gating, and manifest aggregation; exercise .NET CI input/path validation, deterministic discovery, multi-project failure propagation, Docker-skip detection, coverage expectations, artifact staging, and result outputs; and cover Next.js CI input, filter, package-manager, build-config, artifact, and result behavior.
+3. Repository validation parses YAML 1.2 with duplicate-key rejection, validates both example image configurations, and enforces security rules such as full-SHA Action pins, no `pull_request_target` (as a mapping, list, or string trigger), no `secrets: inherit`, and no direct `${{ inputs.* }}` interpolation in `run` scripts.
 4. Every real reusable workflow is compared with the matching inputs, outputs, secrets, types, defaults, and required flags in `docs/workflow-contracts.md`. The Markdown tables remain authoritative; there is no second handwritten contract manifest.
 
-VPS deployment adds unit tests for manifest and request validation, malicious input, SSH target and host-key handling, the Compose policy, the host stack registry, and the deployment state machine with injected adapters (first and subsequent deployment, pull/Compose/secret/migration failures, unhealthy rollout with successful and failed restoration, rollback disabled, concurrency, separate stacks, pruning, and fail-closed start). Example host stack registries are validated against `docs/schemas/vps-deploy-stack.schema.json`, and example deployment configuration files against `docs/schemas/vps-deploy-config.schema.json`. Unit tests cover the deployment configuration file (translation to inline inputs, conflicts with inline inputs, path and symlink rejection, malformed documents) and `release-config-check.mjs` (image, request, and registry-copy agreement, host-identical Compose staging, the Compose policy, and runtime-secret mount layout, including rejection cases). A Linux-only test runs the same check through the real Docker Compose CLI when it is available.
+VPS deployment adds unit tests for manifest and request validation, malicious input, SSH target and host-key handling, the Compose policy, the host stack registry, and the deployment state machine with injected adapters (first and subsequent deployment, pull/Compose/secret/migration failures, unhealthy rollout with successful and failed restoration, rollback disabled, concurrency, separate stacks, pruning, and fail-closed start). Example host stack registries are validated against `docs/schemas/vps-deploy-stack.schema.json`, and example deployment configuration files against `docs/schemas/vps-deploy-config.schema.json`. Unit tests cover the deployment configuration file (translation to inline inputs, conflicts with inline inputs, path and symlink rejection, malformed documents) and `release_config_check.py` (image, request, and registry-copy agreement, host-identical Compose staging, the Compose policy, and runtime-secret mount layout, including rejection cases). A Linux-only test runs the same check through the real Docker Compose CLI when it is available.
 
 A separate `vps-deploy-linux` job runs two privileged harnesses. Neither reports success when a check is skipped or cannot run:
 
-- `npm run test:vps-deploy:linux` (`tests/integration/vps-deploy-docker.sh`) starts a disposable Docker-in-Docker host with a local registry mirror for `docker.io` digests. It installs the helper with its installer, configures a real `sshd` forced command and sudoers policy, and runs the real engine with real Docker Compose, DEVOPS-007 tmpfs generations, and a stub `doppler` binary. The checks cover deployment, restoration, recreation, secret mounts, `docker inspect` exposure, filesystem modes, concurrency, separate stacks, a simulated reboot, and both reference topologies.
-- `npm run test:vps-deploy:systemd` (`tests/integration/vps-deploy-systemd.sh`) boots a disposable Debian 12 systemd container. It provisions the real DEVOPS-007 and vps-deploy units (encrypted credential, render identity, tmpfiles, generated boot drop-in), then restarts the container to prove fail-closed boot with Doppler unavailable, ordered startup with Doppler available, and refresh-outage isolation.
+- `tests/integration/vps-deploy-docker.sh` starts a disposable Docker-in-Docker host with a local registry mirror for `docker.io` digests. It installs the helper with its installer, configures a real `sshd` forced command and sudoers policy, and runs the real engine with real Docker Compose, DEVOPS-007 tmpfs generations, and a stub `doppler` binary. The checks cover deployment, restoration, recreation, secret mounts, `docker inspect` exposure, filesystem modes, concurrency, separate stacks, a simulated reboot, and both reference topologies.
+- `tests/integration/vps-deploy-systemd.sh` boots a disposable Debian 12 systemd container. It provisions the real DEVOPS-007 and vps-deploy units (encrypted credential, render identity, tmpfiles, generated boot drop-in), then restarts the container to prove fail-closed boot with Doppler unavailable, ordered startup with Doppler available, and refresh-outage isolation.
 
 Live Doppler authorization, a real VPS reboot, Docker Hub pulls with a real token, and GitHub Environment approvals are outside these harnesses and must be verified on a disposable VPS before production use.
 
@@ -22,21 +22,34 @@ Some requirements remain review responsibilities: dependency source/release-note
 
 ## Local commands
 
-Use Node.js 22 and the committed npm lockfile:
+Use Python 3.11 or later (hosts on Debian 12 run 3.11) and the hash-locked requirements:
 
-```text
-npm ci
-npm run typecheck
-npm test
-npm run validate
+```bash
+python -m venv .venv
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
+python -m pip install --require-hashes --only-binary :all: -r requirements/dev.txt
+python -m mypy
+python -m pytest
+python scripts/validate_repository.py
 ```
+
+`requirements/runtime.in` and `requirements/dev.in` hold the direct dependencies. After changing one, regenerate both lockfiles for every supported platform and Python version:
+
+```bash
+uv pip compile --universal --python-version 3.11 --generate-hashes requirements/runtime.in -o requirements/runtime.txt
+uv pip compile --universal --python-version 3.11 --generate-hashes requirements/dev.in -o requirements/dev.txt
+```
+
+Some tests need Linux, and two need root; pytest lists every skipped test with its reason. A skipped Linux-only test is not evidence that the behavior works.
 
 Run actionlint locally after changing workflow YAML when the binary is available. The VPS deployment harnesses need a Docker daemon that permits `--privileged` containers:
 
-```text
-npm run test:vps-deploy:linux
-npm run test:vps-deploy:systemd
-``` The GitHub workflow's SHA-pinned wrapper and digest-pinned container remain the authoritative actionlint execution.
+```bash
+bash tests/integration/vps-deploy-docker.sh
+bash tests/integration/vps-deploy-systemd.sh
+```
+
+The GitHub workflow's SHA-pinned wrapper and digest-pinned container remain the authoritative actionlint execution.
 
 ## Adding a reusable workflow
 

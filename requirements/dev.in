@@ -1,0 +1,8 @@
+# Type checking, tests, and repository validation.
+-r runtime.in
+jsonschema
+mypy
+pytest
+rfc3339-validator
+types-PyYAML
+types-jsonschema
