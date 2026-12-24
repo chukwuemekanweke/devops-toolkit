@@ -7,14 +7,13 @@ if [[ ${EUID} -ne 0 ]]; then
 fi
 
 source_root=${1:-}
-if [[ -z ${source_root} || ! -f ${source_root}/package-lock.json || ! -f ${source_root}/scripts/runtime-secrets.mjs ]]; then
+if [[ -z ${source_root} || ! -f ${source_root}/scripts/runtime_secrets_cli.py ]]; then
   echo "usage: install-runtime-secrets.sh <verified-toolkit-checkout>" >&2
   exit 2
 fi
 
-node_major=$(/usr/bin/node --version | sed -E 's/^v([0-9]+).*/\1/')
-if [[ ${node_major} != 22 ]]; then
-  echo "Node.js 22 is required" >&2
+if ! /usr/bin/python3 -I -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null; then
+  echo "Python 3.11 or later is required at /usr/bin/python3" >&2
   exit 10
 fi
 
@@ -24,11 +23,10 @@ if [[ ${doppler_version} != 3.77.0 ]]; then
   exit 10
 fi
 
-install -d -o root -g root -m 0755 /opt/runtime-secrets/scripts/runtime-secrets
-install -o root -g root -m 0755 "${source_root}/scripts/runtime-secrets.mjs" /opt/runtime-secrets/scripts/runtime-secrets.mjs
-install -o root -g root -m 0644 "${source_root}"/scripts/runtime-secrets/*.mjs /opt/runtime-secrets/scripts/runtime-secrets/
-install -o root -g root -m 0644 "${source_root}/package.json" "${source_root}/package-lock.json" /opt/runtime-secrets/
-(cd /opt/runtime-secrets && /usr/bin/npm ci --omit=dev --ignore-scripts)
+install -d -o root -g root -m 0755 /opt/runtime-secrets/scripts/runtime_secrets
+install -o root -g root -m 0755 "${source_root}/scripts/runtime_secrets_cli.py" /opt/runtime-secrets/scripts/
+install -o root -g root -m 0644 "${source_root}/scripts/toolkit_common.py" /opt/runtime-secrets/scripts/
+install -o root -g root -m 0644 "${source_root}"/scripts/runtime_secrets/*.py /opt/runtime-secrets/scripts/runtime_secrets/
 
 install -d -o root -g root -m 0755 /etc/runtime-secrets/instances /etc/runtime-secrets/manifests
 install -o root -g root -m 0644 "${source_root}"/systemd/*.service /etc/systemd/system/

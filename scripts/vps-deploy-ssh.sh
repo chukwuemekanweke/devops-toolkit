@@ -20,4 +20,4 @@ stack=$1
 [[ ${stack} =~ ^[a-z0-9][a-z0-9_-]{0,62}$ ]] || reject "deploy key stack binding is invalid"
 [[ ${SSH_ORIGINAL_COMMAND:-} == "deploy" ]] || reject "only the deploy operation is permitted"
 
-exec /usr/bin/sudo -n /usr/bin/node /opt/vps-deploy/scripts/vps-deploy-host.mjs deploy --stack "${stack}"
+exec /usr/bin/sudo -n /usr/bin/python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py deploy --stack "${stack}"

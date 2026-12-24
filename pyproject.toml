@@ -1,0 +1,16 @@
+# The toolkit is run from a checkout, not installed as a package.
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["scripts", "src", "tests"]
+addopts = ["-ra", "--strict-config", "--strict-markers", "--import-mode=importlib"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = false
+mypy_path = ["scripts", "src"]
+explicit_package_bases = true
+files = ["scripts", "src"]
+# Host-only os functions are guarded by sys.platform; check against the deployment platform everywhere.
+platform = "linux"

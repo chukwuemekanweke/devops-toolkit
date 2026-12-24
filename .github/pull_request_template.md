@@ -12,9 +12,9 @@ Describe the change and the capability it affects.
 
 ## Evidence
 
-- [ ] `npm run typecheck`
-- [ ] `npm test`
-- [ ] `npm run validate`
+- [ ] `python -m mypy`
+- [ ] `python -m pytest`
+- [ ] `python scripts/validate_repository.py`
 - [ ] `actionlint` (or the repository validation workflow)
 - [ ] Relevant positive, negative, and consumer smoke scenarios are documented.
 - [ ] `CHANGELOG.md` and affected documentation/examples are updated.

@@ -149,7 +149,7 @@ jobs:
           UPLOAD_BUILD_ARTIFACTS: ${{ inputs.upload-build-artifacts }}
           BUILD_ARTIFACT_PATHS: ${{ inputs.build-artifact-paths }}
           ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs validate
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py validate
 
       - name: Set up Node.js from version
         if: ${{ steps.validate.outputs.node-version-file == '' }}
@@ -203,7 +203,7 @@ jobs:
           RUN_TYPECHECK: ${{ inputs.run-typecheck }}
           RUN_TESTS: ${{ inputs.run-tests }}
           RUN_BUILD: ${{ inputs.run-build }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs preflight
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py preflight
 
       - name: Lint
         id: lint
@@ -212,7 +212,7 @@ jobs:
         env:
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
           WORKSPACE_FILTERS: ${{ inputs.workspace-filters }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs run lint
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py run lint
 
       - name: Type-check
         id: typecheck
@@ -221,7 +221,7 @@ jobs:
         env:
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
           WORKSPACE_FILTERS: ${{ inputs.workspace-filters }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs run typecheck
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py run typecheck
 
       - name: Test
         id: tests
@@ -230,14 +230,14 @@ jobs:
         env:
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
           WORKSPACE_FILTERS: ${{ inputs.workspace-filters }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs run test
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py run test
 
       - name: Copy safe build configuration
         if: ${{ inputs.run-build && (!inputs.run-lint || steps.lint.outcome == 'success') && (!inputs.run-typecheck || steps.typecheck.outcome == 'success') && (!inputs.run-tests || steps.tests.outcome == 'success') }}
         env:
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
           BUILD_CONFIG_FILES: ${{ inputs.build-config-files }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs copy-config
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py copy-config
 
       - name: Build
         id: build
@@ -246,7 +246,7 @@ jobs:
         env:
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
           WORKSPACE_FILTERS: ${{ inputs.workspace-filters }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs run build
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py run build
 
       - name: Validate build artifact paths
         id: artifacts
@@ -254,7 +254,7 @@ jobs:
         env:
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
           BUILD_ARTIFACT_PATHS: ${{ inputs.build-artifact-paths }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs artifacts
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py artifacts
 
       - name: Upload build diagnostics
         id: upload
@@ -283,7 +283,7 @@ jobs:
           ARTIFACT_OUTCOME: ${{ steps.upload.outcome }}
           ARTIFACT_NAME: nextjs-build-${{ github.run_id }}-${{ github.run_attempt }}
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}
-        run: node .devops-toolkit-source/scripts/nextjs-ci.mjs summary
+        run: python3 -I .devops-toolkit-source/scripts/nextjs_ci.py summary
 
       - name: Enforce verification result
         if: ${{ steps.summary.outputs.verification-passed != 'true' }}

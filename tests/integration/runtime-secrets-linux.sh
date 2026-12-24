@@ -14,8 +14,14 @@ repository_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 cd "${repository_root}"
 alpine_image='alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f'
 
-npm run test:runtime-secrets:linux
-npm run validate:systemd
+# PYTHON selects an interpreter with requirements/dev.txt installed, for example a virtual environment.
+report=$("${PYTHON:-python3}" -m pytest -p no:cacheprovider tests/test_runtime_secrets.py) || { echo "${report}" >&2; exit 1; }
+echo "${report}"
+if grep -q ' skipped' <<<"${report}"; then
+  echo "every runtime-secret test must run here; none may be skipped" >&2
+  exit 1
+fi
+bash scripts/validate-runtime-secrets-systemd.sh
 
 if command -v docker >/dev/null && docker info >/dev/null 2>&1; then
   work=$(mktemp -d /run/runtime-secrets-integration.XXXXXX)

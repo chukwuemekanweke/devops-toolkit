@@ -156,7 +156,7 @@ jobs:
           CALLER_SHA: ${{ github.sha }}
           DEFAULT_BUILD_REFERENCE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PREPARED_DIRECTORY: ${{ runner.temp }}/docker-publish/prepared
-        run: node .devops-toolkit-source/scripts/docker-publish.mjs prepare
+        run: python3 -I .devops-toolkit-source/scripts/docker_publish.py prepare
 
       - name: Upload normalized configuration
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -208,7 +208,7 @@ jobs:
           PACKAGE_AUTH_REQUIRED: ${{ matrix.packageAuth }}
           PACKAGE_USERNAME: ${{ secrets.github-packages-username }}
           PACKAGE_TOKEN: ${{ secrets.github-packages-token }}
-        run: node .devops-toolkit-source/scripts/docker-publish.mjs check-credentials
+        run: python3 -I .devops-toolkit-source/scripts/docker_publish.py check-credentials
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@e468171a9de216ec08956ac3ada2f0791b6bd435 # v3.11.1
@@ -320,7 +320,7 @@ jobs:
           GENERATE_SBOM: ${{ inputs.generate-sbom }}
           GENERATE_PROVENANCE: ${{ inputs.generate-provenance }}
           RESULT_DIRECTORY: ${{ runner.temp }}/docker-publish/result
-        run: node .devops-toolkit-source/scripts/docker-publish.mjs component
+        run: python3 -I .devops-toolkit-source/scripts/docker_publish.py component
 
       - name: Upload component result
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -386,7 +386,7 @@ jobs:
           SCAN_IMAGES: ${{ inputs.scan-images }}
           GENERATE_SBOM: ${{ inputs.generate-sbom }}
           GENERATE_PROVENANCE: ${{ inputs.generate-provenance }}
-        run: node .devops-toolkit-source/scripts/docker-publish.mjs aggregate
+        run: python3 -I .devops-toolkit-source/scripts/docker_publish.py aggregate
 
       - name: Upload release manifest
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

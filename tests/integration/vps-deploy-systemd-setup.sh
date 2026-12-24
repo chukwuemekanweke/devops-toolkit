@@ -44,7 +44,7 @@ install -o root -g root -m 0644 /dev/stdin /etc/vps-deploy/stacks/itsd-backend.j
 {"version":1,"stackName":"itsd-backend","environment":"production","deploymentPath":"/srv/itsd-backend/production","allowedSourceRepositories":["itest/backend"],"allowedImageRepositories":["docker.io/itest/"],"runtimeSecrets":{"services":{"api":{"instance":"itsd-api"},"migrator":{"instance":"itsd-mig","startAtBoot":false}}}}
 JSON
 install -d -m 0755 /etc/systemd/system/vps-deploy-stack@itsd-backend.service.d
-node /opt/vps-deploy/scripts/vps-deploy-host.mjs boot-dropin --stack itsd-backend > /etc/systemd/system/vps-deploy-stack@itsd-backend.service.d/runtime-secrets.conf
+python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py boot-dropin --stack itsd-backend > /etc/systemd/system/vps-deploy-stack@itsd-backend.service.d/runtime-secrets.conf
 install -d -m 0755 /var/lib/itest
 printf '[Service]\nExecStart=\nExecStart=/bin/sh -c "date -u +%%%%s >> /var/lib/itest/stack-started"\nExecStop=\n' > /etc/systemd/system/vps-deploy-stack@itsd-backend.service.d/zz-itest-marker.conf
 

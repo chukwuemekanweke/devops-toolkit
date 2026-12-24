@@ -58,6 +58,48 @@ Callers that already consume `vps-deploy.yml` need no change for DEVOPS-010: the
 - A migration container still running from an interrupted deployment now blocks the deployment instead of being force-removed.
 - A required container that Docker restarts during health verification now fails health.
 
+### Moving hosts from the Node.js helpers to Python
+
+The host helpers are now Python programs. Workflow callers need no change: filenames, inputs, outputs, secrets, and permissions are the same. Each host that already runs the Node.js helpers must be moved once. The deployment request, stack registries, instance files, recorded state, and exit codes are unchanged, so an existing stack keeps its history and its active release, and a runner and a host may be on different sides of the move.
+
+**What changes on the host**
+
+| Before | After |
+| --- | --- |
+| Node.js 22 at `/usr/bin/node` | Python 3.11 or later at `/usr/bin/python3`, with PyYAML (`python3-yaml`) |
+| `/opt/vps-deploy/scripts/vps-deploy-host.mjs` | `/opt/vps-deploy/scripts/vps_deploy_host.py` |
+| `/opt/runtime-secrets/scripts/runtime-secrets.mjs` | `/opt/runtime-secrets/scripts/runtime_secrets_cli.py` |
+| sudoers: `/usr/bin/node /opt/vps-deploy/scripts/vps-deploy-host.mjs deploy --stack <stack>` | sudoers: `/usr/bin/python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py deploy --stack <stack>` |
+
+**Steps**
+
+Do these together, while no deployment is running. Running containers are not restarted.
+
+1. Install the interpreter: `sudo apt-get install python3 python3-yaml`.
+2. From the same reviewed toolkit checkout, run both installers, runtime secrets first. The new deployment helper calls the new runtime-secrets helper, so installing only one of them breaks deployments of stacks with runtime secrets.
+
+   ```bash
+   sudo bash ./scripts/install-runtime-secrets.sh "$PWD"   # only on hosts that use runtime secrets
+   sudo bash ./scripts/install-vps-deploy.sh "$PWD"
+   ```
+
+3. Replace every stack's line in `/etc/sudoers.d/vps-deploy` using the updated [template](../systemd/vps-deploy-operator.sudoers), and check it with `sudo visudo -cf /etc/sudoers.d/vps-deploy`. Until this is done, sudo refuses deployments and nothing on the host changes.
+4. Update any drop-in of your own that overrides `ExecStart=` with a Node.js command. Generated `runtime-secrets.conf` boot drop-ins stay valid.
+5. Check each stack: `sudo python3 -I /opt/vps-deploy/scripts/vps_deploy_host.py boot-dropin --stack <stack>` must print its drop-in. Then redeploy the current release, and rehearse a reboot on a non-production host.
+6. After a successful deployment, remove what the old installers left behind: `*.mjs`, `scripts/vps-deploy/`, and `scripts/runtime-secrets/` under `/opt/vps-deploy` and `/opt/runtime-secrets`, plus their `package.json`, `package-lock.json`, and `node_modules/`. Remove Node.js only if nothing else on the host uses it.
+
+To go back, rerun both installers from the previous toolkit checkout and restore the previous sudoers lines. Do this before step 6 removes Node.js.
+
+**Stricter validation**
+
+Some input that used to be accepted, or misread, is now rejected:
+
+- Compose files are checked after YAML merge keys (`<<`) are applied, so `env_file`, `include`, or `extends.file` can no longer be hidden behind an anchor.
+- Any spelling of user ID zero (such as `00`) counts as root.
+- Health-check URLs must name their host plainly. Shortened, octal, hexadecimal, or integer IPv4 addresses, non-ASCII names, and backslashes are rejected.
+- JSON documents with out-of-range numbers, unpaired surrogate characters, or extreme nesting are rejected.
+- HTTPS health checks trust the host's system certificate store instead of the one bundled with Node.js. Install a private CA there if a check depends on it.
+
 ## Adopting OCI publishing before the first release
 
 1. Commit the appropriate four-backend or three-frontend `.github/docker-images.json` file and replace illustrative `docker.io/example/...` repositories with approved Docker Hub repositories.

@@ -52,10 +52,11 @@ The toolkit validates itself on pull requests and pushes to `main` through `.git
 ```text
 .github/workflows/   Repository validation plus later reusable workflow implementations
 actions/             Composite actions only when step-level reuse is justified
-src/validation/      TypeScript repository, contract, schema, and security validation
-scripts/             Small, testable helpers used by workflows
+src/validation/      Python repository, contract, schema, and security validation
+scripts/             Small, testable Python helpers used by workflows and deployment hosts
+requirements/        Hash-locked runtime and development dependencies
 systemd/             Runtime-secret and deployment stack unit templates and sudoers policy examples
-tests/               Vitest suites, schema fixtures, and privileged Linux integration harnesses
+tests/               pytest suites, schema fixtures, and privileged Linux integration harnesses
 examples/
   dotnet/            Thin .NET caller, production Compose, and host stack registry examples
   nextjs/            Thin pnpm/Next.js caller, production Compose, and host stack registry examples

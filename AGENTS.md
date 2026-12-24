@@ -37,23 +37,25 @@ Do not create placeholder workflows that report success. A workflow file is adde
 
 ## VPS deployment contracts
 
-- Treat the host stack registry schema (`vps-deploy-stack.schema.json` v1), the forced-command/sudo interface (`vps-deploy-ssh` → `vps-deploy-host.mjs deploy --stack <stack>`), the remote state layout, and `vps-deploy-stack@.service` as public contracts alongside `vps-deploy.yml`.
+- Treat the host stack registry schema (`vps-deploy-stack.schema.json` v1), the forced-command/sudo interface (`vps-deploy-ssh` → `vps_deploy_host.py deploy --stack <stack>`), the remote state layout, and `vps-deploy-stack@.service` as public contracts alongside `vps-deploy.yml`.
 - Never accept remote shell text from workflow inputs, add the deploy identity to the `docker` group, relax strict host-key checking, or let a request widen what the host registry authorizes.
 - Keep the Compose policy fail-closed: new Compose features that can reach host resources are rejected until reviewed and explicitly allowed.
 - Failures before rollout must not change running containers, `current` generations, or `active.json`; the job fails whenever the new release did not pass health, including after a successful restoration.
 - Migration success is only a terminated migrator container with recorded exit code `0`. Never treat health, a CLI status, or a still-running container as success, never remove a migrator left running by an interrupted deployment, and never report the database as unchanged once the migrator ran. Restoration must never run migrations or touch the database.
 - The `deployment-outcome`, `migration-status`, and `restoration-outcome` vocabularies are public contracts. Keep alert delivery caller-owned and outside the deployment job and the host.
-- Deployment and systemd behavior changes must pass `npm run test:vps-deploy:linux` and `npm run test:vps-deploy:systemd`.
+- Deployment and systemd behavior changes must pass `tests/integration/vps-deploy-docker.sh` and `tests/integration/vps-deploy-systemd.sh`.
 
 ## Local validation
 
-Install the locked Node.js 22 dependencies, then run:
+Use Python 3.11 or later. Install the locked dependencies, preferably in a virtual environment, then run:
 
 ```text
-npm ci
-npm run typecheck
-npm test
-npm run validate
+python -m pip install --require-hashes --only-binary :all: -r requirements/dev.txt
+python -m mypy
+python -m pytest
+python scripts/validate_repository.py
 ```
+
+Workflow helpers and the runtime-secrets helper use only the Python standard library. The deployment host helper and `release_config_check.py` may also use PyYAML. Run them with `python3 -I`, and keep them compatible with Python 3.11.
 
 Run `actionlint` against `.github/workflows/` after changing workflow YAML. The repository validation workflow uses a reviewed wrapper pinned to a full commit SHA; the wrapper runs a digest-pinned actionlint container.

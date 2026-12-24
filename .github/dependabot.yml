@@ -1,7 +1,7 @@
 version: 2
 updates:
-  - package-ecosystem: npm
-    directory: /
+  - package-ecosystem: pip
+    directory: /requirements
     schedule:
       interval: weekly
       day: monday
@@ -10,9 +10,9 @@ updates:
     open-pull-requests-limit: 5
     labels:
       - dependencies
-      - npm
+      - python
     commit-message:
-      prefix: chore(npm)
+      prefix: chore(python)
 
   - package-ecosystem: github-actions
     directory: /

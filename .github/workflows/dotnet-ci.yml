@@ -149,7 +149,7 @@ jobs:
           ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
           NUGET_USERNAME_PRESENT: ${{ secrets.nuget-username != '' }}
           NUGET_TOKEN_PRESENT: ${{ secrets.nuget-token != '' }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs validate
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py validate
 
       - name: Set up .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
@@ -199,7 +199,7 @@ jobs:
         env:
           BUILD_CONFIGURATION: ${{ steps.validate.outputs.configuration }}
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs stage-build
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py stage-build
 
       - name: Upload build outputs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -254,7 +254,7 @@ jobs:
           ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
           NUGET_USERNAME_PRESENT: ${{ secrets.nuget-username != '' }}
           NUGET_TOKEN_PRESENT: ${{ secrets.nuget-token != '' }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs validate
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py validate
 
       - name: Set up .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
@@ -292,7 +292,7 @@ jobs:
           COLLECT_COVERAGE: ${{ inputs.collect-coverage }}
           BUILD_CONFIGURATION: ${{ steps.validate.outputs.configuration }}
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs test
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py test
 
       - name: Upload unit test diagnostics
         if: ${{ always() && inputs.upload-test-artifacts && steps.tests.outputs.results-root != '' }}
@@ -359,7 +359,7 @@ jobs:
           ARTIFACT_RETENTION_DAYS: ${{ inputs.artifact-retention-days }}
           NUGET_USERNAME_PRESENT: ${{ secrets.nuget-username != '' }}
           NUGET_TOKEN_PRESENT: ${{ secrets.nuget-token != '' }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs validate
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py validate
 
       - name: Set up .NET
         uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
@@ -400,7 +400,7 @@ jobs:
           COLLECT_COVERAGE: ${{ inputs.collect-coverage }}
           BUILD_CONFIGURATION: ${{ steps.validate.outputs.configuration }}
           WORKING_DIRECTORY_ABSOLUTE: ${{ github.workspace }}/${{ steps.validate.outputs.working-directory }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs test
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py test
 
       - name: Upload integration test diagnostics
         if: ${{ always() && inputs.upload-test-artifacts && steps.tests.outputs.results-root != '' }}
@@ -517,7 +517,7 @@ jobs:
           COVERAGE_REPORT_ROOT: ${{ runner.temp }}/dotnet-ci/coverage-report
           REPORTGENERATOR: ${{ runner.temp }}/dotnet-ci/tools/reportgenerator
           EXPECT_COVERAGE: ${{ (needs.unit_tests.result == 'success' && needs.unit_tests.outputs.project-count != '0') || (needs.integration_tests.result == 'success' && needs.integration_tests.outputs.project-count != '0') }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs coverage
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py coverage
 
       - name: Upload combined coverage report
         id: upload_coverage
@@ -545,7 +545,7 @@ jobs:
           COVERAGE_UPLOAD_RESULT: ${{ steps.upload_coverage.outcome }}
           TEST_RESULTS_ARTIFACT_NAME: dotnet-test-results-${{ github.run_id }}-${{ github.run_attempt }}
           COVERAGE_ARTIFACT_NAME: dotnet-coverage-${{ github.run_id }}-${{ github.run_attempt }}
-        run: node .devops-toolkit-source/scripts/dotnet-ci.mjs summary
+        run: python3 -I .devops-toolkit-source/scripts/dotnet_ci.py summary
 
       - name: Enforce verification result
         if: ${{ steps.summary.outputs.verification-passed != 'true' }}
