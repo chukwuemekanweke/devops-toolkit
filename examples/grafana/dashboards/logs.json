@@ -1,0 +1,13 @@
+{
+  "title": "Service logs",
+  "uid": "service-logs",
+  "schemaVersion": 39,
+  "panels": [{
+    "id": 1,
+    "type": "logs",
+    "title": "Logs",
+    "gridPos": {"x": 0, "y": 0, "w": 24, "h": 10},
+    "datasource": {"type": "loki", "uid": "Logs"},
+    "targets": [{"refId": "A", "expr": "{service_name=\"local\"}"}]
+  }]
+}

@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Minor, opt-in [Grafana dashboard synchronization](docs/grafana-dashboard-sync.md) with offline checks and deployed-revision recovery.
+
 ### Added
 
 - Reusable `release-config-check.yml`. It validates an application's image configuration, deployment configuration, and an optional repository copy of the host stack registry on pull requests, using the same validation code as `docker-publish.yml` and `vps-deploy.yml` against a placeholder-digest manifest. It also renders the Compose files with `docker compose config` exactly as the host stages them (with an optional `compose-env-file` standing in for the host `stack.env`) and, with a registry copy, applies the host's Compose policy; runtime-secret mounts are checked against the fixed DEVOPS-007 layout because the instance files exist only on the host. It needs no secrets, registry, GitHub Environment, or VPS, and it publishes a job summary of what it checked.

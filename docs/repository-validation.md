@@ -59,3 +59,5 @@ Each implementation ticket also adds a consumer smoke workflow or fixture that i
 
 `.NET CI` is implemented by DEVOPS-003, Next.js CI by DEVOPS-004, OCI publishing by DEVOPS-005, and VPS deployment by DEVOPS-009. VPS rollback remains deferred to its own ticket.
 
+
+The Grafana tests load the example offline and exercise deployment evidence, ownership, transformation, retries and partial recovery with mock responses. Follow the [stack rehearsal](grafana-dashboard-sync.md) separately.

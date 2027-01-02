@@ -15,6 +15,7 @@ from .workflow_security_validator import WorkflowSecurityValidator
 from .yaml_validator import YamlValidator
 
 _PLANNED_WORKFLOWS = (
+    "grafana-dashboard-sync.yml",
     "dotnet-ci.yml", "nextjs-ci.yml", "docker-publish.yml", "vps-deploy.yml", "release-config-check.yml", "vps-rollback.yml",
 )
 _SCAN_EXTENSIONS = (".md", ".py", ".toml", ".in", ".json", ".yml", ".yaml", ".txt", ".service", ".mount", ".sudoers", ".sh")

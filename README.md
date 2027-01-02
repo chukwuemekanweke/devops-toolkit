@@ -111,3 +111,5 @@ Never use `secrets: inherit` as the default. Map only the secrets named by the s
 - [Release preparation and promotion](docs/releasing.md)
 - [.NET consumer example](examples/dotnet/README.md)
 - [Next.js consumer example](examples/nextjs/README.md)
+
+[Grafana Cloud dashboard synchronization](docs/grafana-dashboard-sync.md) is an optional post-deployment workflow with offline PR validation.

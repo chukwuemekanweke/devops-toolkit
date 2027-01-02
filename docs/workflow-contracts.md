@@ -597,3 +597,30 @@ rollback:
 ```
 
 Relaxing an eligibility check is security/behavior sensitive and requires explicit review. Changing recorded-state compatibility requires a major release or an in-place migration that preserves all supported `v1` history.
+
+## `grafana-dashboard-sync.yml`
+
+### Inputs
+
+| Name | Type | Required | Default | Meaning |
+| --- | --- | --- | --- | --- |
+| `config-path` | string | no | `.github/grafana-dashboards.json` | Caller configuration relative to checkout |
+| `environment` | string | no | `""` | Protected Environment, required for writes |
+| `stack-name` | string | no | `""` | Deployed stack, required for writes |
+| `deployment-workflow` | string | no | `ci.yml` | Main push workflow filename |
+| `validate-only` | boolean | no | `true` | Validate caller files offline. Set false only after deployment or for manual recovery |
+
+### Secrets
+
+| Name | Required | Meaning |
+| --- | --- | --- |
+| `GRAFANA_SERVICE_ACCOUNT_TOKEN` | no | Required for synchronization, supplied by the selected Environment or explicitly mapped |
+
+### Permissions
+
+Minimum: `contents: read`, `deployments: read` and `actions: read` on every caller. GitHub checks permissions for all nested jobs before evaluating conditions. Only the sync job uses the extra scopes. The validation job reduces its permissions to contents read.
+
+### Outputs
+
+None. No artifacts. Invalid configuration, uncertain deployment, resource collisions and API errors fail the job. Untrusted events skip writes.
+See [setup, Environment variables, examples and recovery](grafana-dashboard-sync.md).

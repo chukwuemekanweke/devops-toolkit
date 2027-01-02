@@ -57,7 +57,7 @@ def example_jobs(example: str) -> dict[str, Any]:
 
 # --- shared --------------------------------------------------------------------
 
-REUSABLE = ["docker-publish.yml", "dotnet-ci.yml", "nextjs-ci.yml", "release-config-check.yml", "vps-deploy.yml"]
+REUSABLE = ["grafana-dashboard-sync.yml", "docker-publish.yml", "dotnet-ci.yml", "nextjs-ci.yml", "release-config-check.yml", "vps-deploy.yml"]
 
 
 @pytest.mark.parametrize("name", REUSABLE)
@@ -374,3 +374,15 @@ def test_examples_alert_from_a_separate_caller_owned_job_on_deployment_failure(e
     assert notify["steps"]
     for item in notify["steps"]:
         assert "${{" not in item.get("run", "")
+
+
+def test_grafana_boundaries() -> None:
+    workflow = jobs("grafana-dashboard-sync.yml")
+    validate, sync = workflow["validate"], workflow["sync"]
+    assert not secret_references(validate) and "environment" not in validate
+    assert sync["environment"]["deployment"] is False
+    assert not secret_references(sync["steps"][:-1])
+    assert "GRAFANA_SERVICE_ACCOUNT_TOKEN" in sync["steps"][-1]["env"]["GRAFANA_TOKEN"]
+    assert "refs/heads/main" in sync["if"] and "pull_request" not in sync["if"]
+    assert sync["steps"][-2]["with"]["ref"] == "${{ steps.release.outputs.sha }}"
+    assert "inputs.environment" in sync["concurrency"]["group"]
