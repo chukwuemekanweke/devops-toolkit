@@ -618,7 +618,7 @@ Relaxing an eligibility check is security/behavior sensitive and requires explic
 
 ### Permissions
 
-Minimum: `contents: read`. Sync also requires `deployments: read` and `actions: read`.
+Minimum: `contents: read`, `deployments: read` and `actions: read` on every caller. GitHub checks permissions for all nested jobs before evaluating conditions. Only the sync job uses the extra scopes. The validation job reduces its permissions to contents read.
 
 ### Outputs
 

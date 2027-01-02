@@ -10,6 +10,8 @@ Replace RELEASE with the reviewed immutable toolkit tag. Run the first job on pu
   dashboards-check:
     permissions:
       contents: read
+      actions: read
+      deployments: read
     uses: chukwuemekanweke/devops-toolkit/.github/workflows/grafana-dashboard-sync.yml@RELEASE
 
   sync:
