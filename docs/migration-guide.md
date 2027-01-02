@@ -149,3 +149,7 @@ Do not delete historical manifests when upgrading toolkit code. Confirm the new 
 3. Pass `BackendProjectTemplate.slnx`, keep the default unit/integration patterns, and explicitly map the existing read-only `GH_PKG_USERNAME` and `GH_PKG_PAT` secrets to `nuget-username` and `nuget-token`.
 4. Compare project discovery, format/build failures, all ten current test projects, Testcontainers behavior, TRX files, and combined Cobertura/HTML reports with the application workflow.
 5. After toolkit release validation, replace the development reference with the immutable release tag or full commit SHA. Remove duplicated application CI only after parity is demonstrated.
+
+## Optional dashboards
+
+No migration is required. After release, adopt [offline validation](grafana-dashboard-sync.md) first, then enable one protected non-production stack and rehearse recovery before production.

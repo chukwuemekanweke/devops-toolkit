@@ -1,0 +1,118 @@
+name: Grafana dashboard synchronization
+on:
+  workflow_call:
+    inputs:
+      config-path:
+        type: string
+        default: .github/grafana-dashboards.json
+      environment:
+        type: string
+        default: ''
+      stack-name:
+        type: string
+        default: ''
+      deployment-workflow:
+        type: string
+        default: ci.yml
+      validate-only:
+        type: boolean
+        default: true
+    secrets:
+      GRAFANA_SERVICE_ACCOUNT_TOKEN:
+        required: false
+
+permissions: {}
+
+env:
+  CONFIG: ${{ inputs.config-path }}
+
+jobs:
+  validate:
+    if: inputs.validate-only
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Resolve called workflow source
+        id: toolkit
+        shell: bash
+        env:
+          JOB_CONTEXT: ${{ toJSON(job) }}
+        run: |
+          repository=$(jq -r '.workflow_repository // empty' <<< "$JOB_CONTEXT")
+          sha=$(jq -r '.workflow_sha // empty' <<< "$JOB_CONTEXT")
+          [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || exit 1
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.toolkit.outputs.repository }}
+          ref: ${{ steps.toolkit.outputs.sha }}
+          path: .devops-toolkit-source
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: caller
+          persist-credentials: false
+      - run: python3 -I .devops-toolkit-source/scripts/grafana_sync.py validate
+
+  sync:
+    if: >-
+      inputs.validate-only == false && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      deployments: read
+      actions: read
+    environment:
+      name: ${{ inputs.environment }}
+      deployment: false
+    concurrency:
+      group: grafana-${{ github.repository }}-${{ inputs.environment }}
+      cancel-in-progress: false
+    env:
+      ENVIRONMENT: ${{ inputs.environment }}
+      STACK: ${{ inputs.stack-name }}
+      DEPLOY_WORKFLOW: ${{ inputs.deployment-workflow }}
+    steps:
+      - name: Resolve called workflow source
+        id: toolkit
+        shell: bash
+        env:
+          JOB_CONTEXT: ${{ toJSON(job) }}
+        run: |
+          repository=$(jq -r '.workflow_repository // empty' <<< "$JOB_CONTEXT")
+          sha=$(jq -r '.workflow_sha // empty' <<< "$JOB_CONTEXT")
+          [[ "$repository" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]] || exit 1
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          echo "repository=$repository" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ steps.toolkit.outputs.repository }}
+          ref: ${{ steps.toolkit.outputs.sha }}
+          path: .devops-toolkit-source
+          persist-credentials: false
+      - name: Resolve deployed revision
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I .devops-toolkit-source/scripts/grafana_sync.py resolve
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: caller
+          persist-credentials: false
+          ref: ${{ steps.release.outputs.sha }}
+      - name: Synchronize dashboards
+        env:
+          RELEASE: ${{ steps.release.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+          GRAFANA_TOKEN: ${{ secrets.GRAFANA_SERVICE_ACCOUNT_TOKEN }}
+          GRAFANA_URL: ${{ vars.GRAFANA_URL }}
+          NAMESPACE: ${{ vars.GRAFANA_NAMESPACE }}
+          TARGET: ${{ vars.GRAFANA_TARGET }}
+        run: python3 -I .devops-toolkit-source/scripts/grafana_sync.py sync

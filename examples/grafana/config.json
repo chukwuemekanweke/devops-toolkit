@@ -1,0 +1,6 @@
+{
+  "project": "Example",
+  "directory": "dashboards",
+  "sources": {"Logs": "loki"},
+  "selectors": {"service": {"label": "service_name", "value": "local"}}
+}
